@@ -1,0 +1,30 @@
+# Artefactos de compilacion
+/target/
+**/*.rs.bk
+
+# Salidas generadas: informes, tarjetas PNG, JSON de metricas y capturas
+/out/
+
+# Capturas y registros de las corridas de captura
+*.log
+/capturas/
+
+# Copias de seguridad que deja `fairness --apply`
+*.bak-*
+*.bak
+
+# Sistema operativo
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*~
+
+# Entorno local: nunca versionar credenciales
+.env
+.env.*
+!.env.example
