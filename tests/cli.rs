@@ -590,3 +590,109 @@ fn resumen_falla_con_json_vacio() {
     assert!(text.contains("no tiene capturas"), "stderr: {text}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn scan_lee_el_layout_de_shadder_y_ignora_los_sidecars() {
+    // SHADDER guarda los shaders en shaders/replace con sidecars .interface y
+    // .views, y los desactivados en shaders/disabled. Solo los .hlsl y .hlsli
+    // son shaders: los sidecars no deben contarse.
+    let root = temp_dir("shadder");
+    write(
+        &root.join("shaders/replace/002e93a6cc2aa355.compute.hlsl"),
+        b"RWTexture2D<float4> out_tex;",
+    );
+    write(
+        &root.join("shaders/replace/002e93a6cc2aa355.compute.interface"),
+        b"u0",
+    );
+    write(
+        &root.join("shaders/replace/002e93a6cc2aa355.compute.views"),
+        b"v0",
+    );
+    write(
+        &root.join("shaders/replace/trace_shadow_rays.hlsli"),
+        b"float3 ray;",
+    );
+    write(
+        &root.join("shaders/disabled/a6a6702e5c2a8ba9.mesh.hlsl"),
+        b"struct V;",
+    );
+    write(&root.join("apps/larp/shadder_v10.rc"), b"1 VERSIONINFO");
+
+    let out = root.join("scan.json");
+    let output = Command::new(bin())
+        .arg("scan")
+        .arg(&root)
+        .arg("--out")
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let text = std::fs::read_to_string(&out).unwrap();
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let shaders = json["shaders"].as_array().unwrap();
+    let names: Vec<&str> = shaders
+        .iter()
+        .map(|s| s["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(shaders.len(), 3, "shaders: {names:?}");
+    assert!(names.iter().any(|n| n.ends_with("trace_shadow_rays.hlsli")));
+    assert!(names
+        .iter()
+        .any(|n| n.ends_with("a6a6702e5c2a8ba9.mesh.hlsl")));
+    assert!(
+        !names
+            .iter()
+            .any(|n| n.ends_with(".interface") || n.ends_with(".views")),
+        "los sidecars no son shaders: {names:?}"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn fairness_lee_los_ajustes_de_shadder() {
+    // SHADDER hereda de larp el ini con seccion [picture].
+    let dir = temp_dir("shadder_fairness");
+    let a = dir.join("kelvaroq.json");
+    let b = dir.join("settings.ini");
+    std::fs::write(
+        &a,
+        r#"{"upscaler":"dlss","upscaler_mode":"custom","render_scale":"77%"}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        &b,
+        "; SHADDER v10\n[picture]\nupscaler = dlss\nupscaler_mode = custom\nrender_scale = 77%\n",
+    )
+    .unwrap();
+
+    let out = dir.join("fairness.json");
+    let output = Command::new(bin())
+        .arg("fairness")
+        .arg(&a)
+        .arg(&b)
+        .arg("--name-a")
+        .arg("kelvaroq")
+        .arg("--name-b")
+        .arg("shadder")
+        .arg("--out")
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let text = std::fs::read_to_string(&out).unwrap();
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(json["comparable"], true, "json: {text}");
+    assert_eq!(json["differences"].as_array().unwrap().len(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}

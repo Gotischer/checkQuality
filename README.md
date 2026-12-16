@@ -1,7 +1,8 @@
 # gfxcompare
 
 Herramienta para comparar la calidad grafica de capas de compatibilidad que
-renderizan el mismo titulo: **larp** (LarpCity), **vodka** (VODKA) y **kelvaroq**.
+renderizan el mismo titulo: **larp** (LarpCity), **vodka** (VODKA), **kelvaroq**
+y **SHADDER** (shadder6/SHADDER).
 
 Responde dos preguntas distintas:
 
@@ -383,7 +384,7 @@ La opcion 1 y el arrastrar y soltar ya descartan pantallas de carga.
 
 Los subcomandos siguen disponibles para automatizar y para CI.
 
-## Captura de frames en larp y vodka
+## Captura de frames en larp, vodka y SHADDER
 
 `LARP_CAPTURE` es una **variable de entorno**, no un archivo de configuracion: se
 define al lanzar el juego, no se edita en `H:\`.
@@ -394,13 +395,13 @@ set LARP_CAPTURE_FULLRES=1
 H:\Larp\bin\larp.exe
 ```
 
-| Variable | Efecto | larp | vodka |
-|---|---|---|---|
-| `LARP_CAPTURE=<carpeta>` | guarda `frame-<n>.png` de cada frame potencia de dos | si | si |
-| `LARP_CAPTURE_FRAMES=<n>` o lista | frames concretos, con sus draws trazados | si | si |
-| `LARP_CAPTURE_WORLD=1` | ademas los frames 2, 6, 30 y 80 tras el primero con 500+ draws | si | si |
-| `LARP_CAPTURE_FULLRES=1` | captura a resolucion completa en vez de media | **no** | si |
-| `LARP_CAPTURE_SCENE=1` | lee el plano de escena sin HUD | **no** | si |
+| Variable | Efecto | larp | vodka | SHADDER |
+|---|---|---|---|---|
+| `LARP_CAPTURE=<carpeta>` | guarda `frame-<n>.png` de cada frame potencia de dos | si | si | si |
+| `LARP_CAPTURE_FRAMES=<n>` o lista | frames concretos, con sus draws trazados | si | si | si |
+| `LARP_CAPTURE_WORLD=1` | ademas los frames 2, 6, 30 y 80 tras el primero con 500+ draws | si | si | si |
+| `LARP_CAPTURE_FULLRES=1` | captura a resolucion completa en vez de media | **no** | si | si |
+| `LARP_CAPTURE_SCENE=1` | lee el plano de escena sin HUD | **no** | si | si |
 
 Tambien se captura a demanda con la tecla F7 (builds con diagnostico) o creando
 un archivo llamado `now` dentro de la carpeta de captura.
@@ -410,9 +411,59 @@ menus, logos y barras de carga. `gfxcompare frames` los marca y
 `score --skip-loading` los descarta, asi que la carpeta puede quedar tal cual la
 escribio el juego.
 
-Consecuencia practica: larp solo escribe a media resolucion. Para comparar contra
-vodka hay que dejar vodka tambien en media resolucion (sin `FULLRES`) o usar
-`compare --normalize`.
+Consecuencia practica: el larp de `H:\Larp\bin` solo escribe a media resolucion.
+Para comparar contra vodka o SHADDER hay que dejarlos tambien en media resolucion
+(sin `FULLRES`) o usar `compare --normalize`. El larp parcheado en
+`G:\larp-fullres` si escribe a resolucion nativa.
+
+Los lanzadores `capturar_larp.ps1`, `capturar_vodka.ps1` y `capturar_shadder.ps1`
+arman las variables y aceptan `-Check` para revisarlas sin arrancar el juego.
+
+## Soporte de SHADDER v10
+
+SHADDER (`shadder6/SHADDER`, tag `v10.0`, GPL-3.0) deriva de larp: mismo
+workspace `crates/larp-*` y `apps/larp`, con HLSL propio. Eso hace que casi todo
+funcione sin cambios, y conviene saber exactamente que si y que no.
+
+Funciona sin tocar nada:
+
+| Pieza | Por que |
+|---|---|
+| `scan` | `.hlsl` y `.hlsli` ya estan en `SHADER_EXT`; los sidecars `.interface` y `.views` no se cuentan como shaders |
+| `shaders` | compara por ruta relativa, asi que `shaders/replace/` y `shaders/disabled/` se cruzan con larp |
+| `fairness` | hereda el ini con seccion `[picture]` |
+| `score`, `compare`, `frames`, `resumen` | no dependen del proyecto |
+
+Lo que se anadio para SHADDER:
+
+| Pieza | Detalle |
+|---|---|
+| `capturar_shadder.ps1` | arranca `shadder-v10-engine.exe` con `LARP_CAPTURE` y `LARP_CAPTURE_FULLRES=1`, sin `WORLD` ni `SCENE` |
+| Pruebas | `scan_lee_el_layout_de_shadder_y_ignora_los_sidecars` y `fairness_lee_los_ajustes_de_shadder` |
+
+Diferencias con larp que importan al capturar:
+
+- El binario se llama `shadder-v10-engine.exe` (el paquete sigue siendo `larp`),
+  y el lanzador grafico es `Shadder.exe`.
+- Trae `LARP_CAPTURE_FULLRES` y `LARP_CAPTURE_SCENE`, igual que vodka, asi que
+  captura a resolucion nativa sin decimado.
+- Los datos van a `%LOCALAPPDATA%\larp\data` salvo que se fije `LARP_DATA_DIR`;
+  el lanzador lo fija a `G:\shadder\data`.
+
+Divergencia medida contra larp (`out/shaders_larp_vs_shadder.json`, 2026-12-16):
+
+| Concepto | Valor |
+|---|---|
+| Shaders en larp | 122 |
+| Shaders en SHADDER | 119 |
+| Solo en larp | 3 |
+| Solo en SHADDER | 31 |
+| Modificados | 86 |
+| Identicos | 2 |
+| Divergencia | 98 % (120 de 122) |
+
+SHADDER no es larp con otro nombre: reescribe casi todo el apartado de shaders.
+Por eso su calidad se mide aparte y no se hereda de larp.
 
 ## Metricas y umbrales
 
