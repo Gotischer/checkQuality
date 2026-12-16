@@ -465,6 +465,37 @@ Divergencia medida contra larp (`out/shaders_larp_vs_shadder.json`, 2026-12-16):
 SHADDER no es larp con otro nombre: reescribe casi todo el apartado de shaders.
 Por eso su calidad se mide aparte y no se hereda de larp.
 
+### Estado de la verificacion
+
+Lo que esta comprobado y lo que no, para no dar por hecho mas de lo que hay:
+
+| Pieza | Estado |
+|---|---|
+| `scan` sobre el repo clonado | comprobado: 119 shaders, 0 binarios, 0 ajustes |
+| `shaders` contra larp | comprobado: 98 % de divergencia |
+| `fairness` con el ini de SHADDER | comprobado por prueba automatizada |
+| Sidecars `.interface` y `.views` | comprobado por prueba automatizada |
+| `capturar_shadder.ps1 -Check` | comprobado: exit 0 |
+| Compilar SHADDER | **no hecho**: requiere `dxc` y varios minutos |
+| Capturar frames de SHADDER | **no hecho**: no hay capturas en disco |
+| `score` de SHADDER | **no hecho**: sin capturas no hay nada que puntuar |
+
+Por eso SHADDER no aparece en el ranking de calidad: la tabla comparativa sigue
+con kelvaroq, vodka y larp. Cuando haya capturas, entra con el mismo comando que
+los demas:
+
+```powershell
+.\target\release\gfxcompare.exe score G:\capturas\shadder\*.png --skip-loading --out out\score_shadder.json
+```
+
+Para compilar SHADDER hace falta el compilador de shaders; sin el,
+`apps/larp/build.rs` aborta con `dxc (dxc) did not start`:
+
+```powershell
+$env:DXC = 'D:\Windows Kits\10\bin\10.0.26100.0\x64\dxc.exe'
+cargo build --release -p larp
+```
+
 ## Metricas y umbrales
 
 | Metrica | Significado |
