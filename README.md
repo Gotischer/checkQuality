@@ -1,5 +1,8 @@
 # gfxcompare
 
+[![CI](https://github.com/Gotischer/checkQuality/actions/workflows/ci.yml/badge.svg)](https://github.com/Gotischer/checkQuality/actions/workflows/ci.yml)
+[![Licencia: GPL-3.0-or-later](https://img.shields.io/badge/licencia-GPL--3.0--or--later-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
+
 Herramienta para comparar la calidad grafica de capas de compatibilidad que
 renderizan el mismo titulo: **larp** (LarpCity), **vodka** (VODKA), **kelvaroq**
 y **SHADDER** (shadder6/SHADDER).
